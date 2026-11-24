@@ -185,10 +185,11 @@ runs:
 
             fi
 
-            if [[ "${{ env.KERNELSU_METHOD }}" == "shell" ]]; then
+            # SukiSU's setup.sh clones from an external host; use its GitHub mirror directly.
+            if [[ "${{ env.KERNELSU_METHOD }}" == "shell" && "${{ env.KERNELSU_AUTO_FORK }}" != "sukisu" ]]; then
                 curl -sSL "https://raw.githubusercontent.com/${KERNELSU_AUTHOR}/${KERNELSU_NAME}/refs/heads/${KERNELSU_ORIGIN_BRANCH}/kernel/setup.sh" | bash -s "$KERNELSU_BRANCH"
 
-            elif [[ "${{ env.KERNELSU_METHOD }}" == "manual" ]]; then
+            elif [[ "${{ env.KERNELSU_METHOD }}" == "manual" || ( "${{ env.KERNELSU_METHOD }}" == "shell" && "${{ env.KERNELSU_AUTO_FORK }}" == "sukisu" ) ]]; then
                 git clone "https://github.com/$KERNELSU_AUTHOR/$KERNELSU_NAME.git" -b "$KERNELSU_BRANCH" "$KERNELSU_FOLDER"
                 ln -sf "../$KERNELSU_FOLDER/kernel" "drivers/kernelsu"
                 grep -q "kernelsu" "$GITHUB_WORKSPACE/device_kernel/drivers/Makefile" || printf "\nobj-\$(CONFIG_KSU) += kernelsu/\n" >> $GITHUB_WORKSPACE/device_kernel/drivers/Makefile
