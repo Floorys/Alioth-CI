@@ -103,6 +103,11 @@ runs:
           if [[ "${{ env.KPM_ENABLE }}" == "true" ]]; then
             if grep -q "CONFIG_KALLSYMS_ALL=y" "out/.config"; then
                 sed -i 's/# CONFIG_KPM is not set/CONFIG_KPM=y/' out/.config
+                if [[ "$BUILD_CLANG" == "true" ]]; then
+                    make CC="ccache clang" O=out ARCH="${{ env.KERNEL_ARCH }}" ${{ env.CUSTOM_CMDS }} ${{ env.EXTRA_CMDS }} olddefconfig
+                else
+                    make O=out ARCH="${{ env.KERNEL_ARCH }}" olddefconfig
+                fi
                 echo "[+] Enabled KPM."
             else
                 echo "[-] You didn't enable KALLSYMS_ALL."
@@ -161,7 +166,7 @@ runs:
                 export "${{ env.GCC_64 }}"
                 export "${{ env.GCC_32 }}"
                 BUILD_PROCESS true
-            elif [ "${{ env.GNU_GCC }}" == "true" ]; then
+            elif [ "${{ env.GCC_GNU }}" == "true" ]; then
                 echo "============================"
                 echo "=Detected Clang and GNU GCC="
                 echo "============================"
@@ -189,7 +194,7 @@ runs:
                 export "${{ env.GCC_64 }}"
                 export "${{ env.GCC_32 }}"
                 BUILD_PROCESS
-            elif [ "${{ env.GNU_GCC }}" == "true" ]; then
+            elif [ "${{ env.GCC_GNU }}" == "true" ]; then
                 echo "========================"
                 echo "=Detected ARM64 GNU GCC="
                 echo "========================"
@@ -205,7 +210,7 @@ runs:
             fi
 
           elif [ "${{ env.KERNEL_ARCH }}" == "arm" ]; then
-            if [ "${{ env.GNU_GCC }}" == "true" ]; then
+            if [ "${{ env.GCC_GNU }}" == "true" ]; then
                 echo "======================"
                 echo "=Detected ARM GNU GCC="
                 echo "======================"

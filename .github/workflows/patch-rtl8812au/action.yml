@@ -30,8 +30,17 @@ runs:
               -e 's|^include \$(src)/hal/phydm/phydm.mk|include $(srctree)/$(src)/hal/phydm/phydm.mk|' \
               "$DRIVER_DIR/Makefile"
 
-            # Suppress Clang strict warnings, disable CFI for legacy Realtek C code, and adapt for Android ARM64
-            sed -i '1i EXTRA_CFLAGS += -Wno-error -Wno-unknown-warning-option -Wno-parentheses-equality -Wno-incompatible-pointer-types -Wno-pointer-bool-conversion -Wno-misleading-indentation -Wno-sometimes-uninitialized -Wno-tautological-compare -Wno-empty-body -Wno-self-assign -Wno-enum-conversion -Wno-strict-prototypes -Wno-unused-function -Wno-unused-variable -Wno-unused-label -fno-sanitize=cfi -fno-sanitize=all -DCONFIG_CFG80211_CONNECT_BSS_ANDROID' "$DRIVER_DIR/Makefile"
+            # Suppress compiler warnings, disable CFI for legacy Realtek C code, and adapt for Android ARM64
+            {
+              printf '%s\n' \
+                'EXTRA_CFLAGS += -Wno-error -Wno-incompatible-pointer-types -Wno-misleading-indentation -Wno-strict-prototypes -Wno-unused-function -Wno-unused-variable -Wno-unused-label -fno-sanitize=all -DCONFIG_CFG80211_CONNECT_BSS_ANDROID' \
+                'ifdef CONFIG_CC_IS_CLANG' \
+                'EXTRA_CFLAGS += -Wno-unknown-warning-option -Wno-parentheses-equality -Wno-pointer-bool-conversion -Wno-sometimes-uninitialized -Wno-tautological-compare -Wno-empty-body -Wno-self-assign -Wno-enum-conversion -fno-sanitize=cfi' \
+                'else' \
+                'EXTRA_CFLAGS += -Wno-cast-function-type -Wno-stringop-overread' \
+                'endif'
+              cat "$DRIVER_DIR/Makefile"
+            } > "$DRIVER_DIR/Makefile.tmp" && mv "$DRIVER_DIR/Makefile.tmp" "$DRIVER_DIR/Makefile"
 
             # Wire into drivers/net/wireless/realtek/Kconfig and Makefile
             if ! grep -q "rtl8812au/Kconfig" drivers/net/wireless/realtek/Kconfig; then

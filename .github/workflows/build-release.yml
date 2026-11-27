@@ -729,9 +729,9 @@ jobs:
             echo "::notice::Поддержка KPM (Kernel Patch Module) ВЫКЛЮЧЕНА (KPM disabled)"
           fi
 
-          if [[ "${{ env.SUSFS_ENABLE }}" == "true" && "${{ env.KERNELSU_AUTO_FORK }}" != "bakasu" ]]; then
-            echo "::error::SUSFS v2.4.0 совместим только с 'bakasu'! Менеджеры 'next', 'xxksu', 'rsuntk', 'sukisu' НЕ поддерживают SUSFS в этом репозитории. Выберите 'bakasu' или снимите галочку SUSFS (SUSFS is incompatible with '${{ env.KERNELSU_AUTO_FORK }}', works only with 'bakasu')."
-            exit 1
+          if [[ "${{ env.SUSFS_ENABLE }}" == "true" ]]; then
+            echo "::warning::Butterfly (Rezadinosaurus) не поддерживает SUSFS — отключаем SUSFS для этой сборки (используется NoMount)."
+            echo "SUSFS_ENABLE=false" >> $GITHUB_ENV
           fi
 
       - name: ⏰ Checkout repository
@@ -753,10 +753,10 @@ jobs:
         run: |
           cd $GITHUB_WORKSPACE/device_kernel
 
-          if [[ "${{ env.SUSFS_ENABLE }}" == "true" ]]; then
-            patch -p1 < /tmp/Patches/Patch/poco_f3_susfs_fixed.patch || true
-            find . -type f \( -name "*.rej" -o -name "*.orig" \) -delete
-            sed -i 's/if (!dpath) {/if (IS_ERR(dpath)) {/' fs/notify/fdinfo.c fs/proc/fd.c || true
+          # Fix Butterfly Makefile infinite syncconfig loop under CONFIG_LTO_GCC=y:
+          # AR/NM must be switched to gcc-ar/gcc-nm before include/config/auto.conf.cmd checks $(NM).
+          if grep -q "# Make toolchain changes before including" Makefile && ! grep -q "LTO_GCC toolchain fix" Makefile; then
+            sed -i '/# Make toolchain changes before including/i # LTO_GCC toolchain fix\nifdef CONFIG_LTO_GCC\nAR\t\t:= $(CROSS_COMPILE)gcc-ar\nNM\t\t:= $(CROSS_COMPILE)gcc-nm\nendif\n' Makefile
           fi
 
           ./scripts/config --file "arch/${{ env.KERNEL_ARCH }}/configs/${{ env.DEFCONFIG_NAME }}" -d CC_WERROR
