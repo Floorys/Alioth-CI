@@ -531,8 +531,8 @@ jobs:
           echo "Disable LTO:   ${{ env.DISABLE_LTO_CFI }}"
 
           if [[ "${{ env.KPM_ENABLE }}" == "true" ]]; then
-            echo "::notice::Поддержка KPM (Kernel Patch Module) ВКЛЮЧЕНА в ядро (KPM enabled)"
-            echo "ROM_TEXT=${{ env.ROM_TEXT }}-kpm" >> $GITHUB_ENV
+            echo "::warning::E404 не поддерживает KPM — отключаем KPM для этой сборки (E404 does not support KPM)."
+            echo "KPM_ENABLE=false" >> $GITHUB_ENV
           else
             echo "::notice::Поддержка KPM (Kernel Patch Module) ВЫКЛЮЧЕНА (KPM disabled)"
           fi

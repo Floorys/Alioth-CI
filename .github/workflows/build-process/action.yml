@@ -37,6 +37,7 @@ runs:
 
           # Function
           BUILD_PROCESS(){
+          set -o pipefail
           if [ -n "$1" ]; then
             echo "Select: $1"
             local BUILD_CLANG="$1"

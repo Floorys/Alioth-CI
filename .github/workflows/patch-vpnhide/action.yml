@@ -10,7 +10,8 @@ runs:
           cd $GITHUB_WORKSPACE/device_kernel/
 
           if ! grep -q "CONFIG_VPNHIDE" "./arch/${{ env.KERNEL_ARCH }}/configs/${{ env.DEFCONFIG_NAME }}" 2>/dev/null; then
-            git clone --depth=1 https://github.com/soranerai/vpnhide_next_backend.git vpnhide
+            rm -rf vpnhide && mkdir -p vpnhide
+            curl -sSLf "https://github.com/soranerai/vpnhide_next_backend/archive/86826dd8854b2d88bea66752fa0a12dc09c45e28.tar.gz" | tar -xz -C vpnhide --strip-components=1
             chmod +x vpnhide/kpatch/scripts/apply.sh
 
             if [[ "${{ env.KERNEL_VERSION }}" == "5.4" ]]; then

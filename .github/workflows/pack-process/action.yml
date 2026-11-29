@@ -55,6 +55,10 @@ runs:
             cp -fp $IMAGE_DIR/Image tmp
             echo "Found Image !"
 
+          else
+            echo "[-] Could not find kernel Image in $IMAGE_DIR!"
+            exit 1
+
           fi
 
           if [[ -f "$IMAGE_DIR/dtbo.img" ]]; then
@@ -156,6 +160,10 @@ runs:
             rm -f out/kernel
             cp -fp $IMAGE_DIR/Image out/kernel
             echo "Found Image !"
+
+          else
+            echo "[-] Could not find kernel Image in $IMAGE_DIR!"
+            exit 1
 
           fi
 

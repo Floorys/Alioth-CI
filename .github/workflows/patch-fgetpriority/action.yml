@@ -10,8 +10,8 @@ runs:
           cd $GITHUB_WORKSPACE/device_kernel/
 
           if ! grep -q "CONFIG_FGETPRIORITY" "./arch/${{ env.KERNEL_ARCH }}/configs/${{ env.DEFCONFIG_NAME }}" 2>/dev/null; then
-            rm -rf fgetpriority-tmp drivers/fgetpriority
-            git clone --depth=1 https://github.com/aerath-stuff/fgetpriority.git fgetpriority-tmp
+            rm -rf fgetpriority-tmp drivers/fgetpriority && mkdir -p fgetpriority-tmp
+            curl -sSLf "https://github.com/aerath-stuff/fgetpriority/archive/3a08277de65daf31cac7f1ce76cf648e1e9a86cb.tar.gz" | tar -xz -C fgetpriority-tmp --strip-components=1
             cp -r fgetpriority-tmp/kernel drivers/fgetpriority
             rm -rf fgetpriority-tmp
 

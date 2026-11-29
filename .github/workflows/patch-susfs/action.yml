@@ -54,7 +54,7 @@ runs:
         shell: bash
         run: |
           cd $GITHUB_WORKSPACE/device_kernel/
-          SUSFS_VERSION="2.2.00"
+          SUSFS_VERSION="2.4.0"
 
           PACK_FILES(){
             temp_dir=$(mktemp -d)
@@ -98,18 +98,18 @@ runs:
                     echo "[+] =================================== "
                 done
 
-            fi
+                if [[ "${{ env.SKIP_PATCH }}" == "true" ]] || [ -n "${{ env.SUSFS_PATCH_FIXED }}" ]; then
+                    echo "[+] SUSFS Patch Version: v${SUSFS_VERSION}. "
+                    echo "[+] SKIP_PATCH enabled or found SUSFS v${SUSFS_VERSION} Fixed Patch, skipping."
+                    PACK_FILES
 
-            if [[ "${{ env.SKIP_PATCH }}" == "true" ]] || [ -n "${{ env.SUSFS_PATCH_FIXED }}" ]; then
-                echo "[+] SUSFS Patch Version: v${SUSFS_VERSION}. "
-                echo "[+] SKIP_PATCH enabled or found SUSFS v2.2.00 Fixed Patch, skipping."
-                PACK_FILES
+                else
+                    echo "[+] SUSFS Patch Version: v${SUSFS_VERSION}. "
+                    echo "[-] Found .rej files, Stopped! "
+                    PACK_FILES
+                    exit 1
 
-            elif [[ "${{ env.SKIP_PATCH }}" != "true" ]] || [ -z "${{ env.SUSFS_PATCH_FIXED }}" ]; then
-                echo "[+] SUSFS Patch Version: v${SUSFS_VERSION}. "
-                echo "[-] Found .rej files, Stopped! "
-                PACK_FILES
-                false
+                fi
 
             fi
 
