@@ -861,9 +861,9 @@ jobs:
           KSU_INFO=""
           case "${KSU_FORK}" in
             xxksu)
-              git clone -b master https://github.com/backslashxx/KernelSU.git KernelSU-tmp
+              git clone -b rebase https://github.com/RexxSU/KernelSU.git KernelSU-tmp
               VER=$(cd KernelSU-tmp && expr $(/usr/bin/git rev-list --count HEAD) + 30000 - 82)
-              KSU_INFO="[KernelSU-xxKSU](https://github.com/backslashxx/KernelSU) Version: $VER"
+              KSU_INFO="[KernelSU-xxKSU](https://github.com/RexxSU/KernelSU) Version: $VER"
               ;;
             rsuntk)
               git clone -b main https://github.com/rsuntk/KernelSU.git KernelSU-tmp
