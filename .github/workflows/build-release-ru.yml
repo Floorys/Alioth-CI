@@ -83,7 +83,7 @@ on:
           - "lineage-mocca"
 
       kernelsu_fork:
-        description: "KernelSU / менеджер (SUSFS совместим только с bakasu; не совместим с: next, xxksu, rsuntk, sukisu)"
+        description: "KernelSU / менеджер (SUSFS совместим только с bakasu; не совместим с: next, xxksu (RexxSU), rsuntk, sukisu)"
         required: true
         type: choice
         default: "bakasu"

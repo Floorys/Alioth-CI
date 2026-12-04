@@ -143,7 +143,7 @@ on:
           - "lineage-mocca"
 
       kernelsu_fork:
-        description: "KernelSU Fork / Manager (SUSFS is only compatible with bakasu; incompatible with: next, xxksu, rsuntk, sukisu)"
+        description: "KernelSU Fork / Manager (SUSFS is only compatible with bakasu; incompatible with: next, xxksu = RexxSU, rsuntk, sukisu)"
         required: true
         type: choice
         default: "bakasu"
@@ -866,7 +866,7 @@ jobs:
               KSU_INFO="[KernelSU-xxKSU](https://github.com/RexxSU/KernelSU) Version: $VER"
               ;;
             rsuntk)
-              git clone -b main https://github.com/rsuntk/KernelSU.git KernelSU-tmp
+              git clone -b master https://github.com/rsuntk/KernelSU.git KernelSU-tmp
               VER=$(cd KernelSU-tmp && expr $(/usr/bin/git rev-list --count HEAD) + 29971)
               KSU_INFO="[KernelSU-rsuntk](https://github.com/rsuntk/KernelSU) Version: $VER"
               ;;
