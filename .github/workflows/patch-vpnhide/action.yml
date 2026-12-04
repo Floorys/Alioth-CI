@@ -11,7 +11,8 @@ runs:
 
           if ! grep -q "CONFIG_VPNHIDE" "./arch/${{ env.KERNEL_ARCH }}/configs/${{ env.DEFCONFIG_NAME }}" 2>/dev/null; then
             rm -rf vpnhide && mkdir -p vpnhide
-            curl -sSLf "https://github.com/soranerai/vpnhide_next_backend/archive/86826dd8854b2d88bea66752fa0a12dc09c45e28.tar.gz" | tar -xz -C vpnhide --strip-components=1
+            # vpnhide_next_backend v3.1.0 (must match the app/module version)
+            curl -sSLf "https://github.com/soranerai/vpnhide_next_backend/archive/e7e217c4dae75d567c1097d3dcee69ec0c37c0e8.tar.gz" | tar -xz -C vpnhide --strip-components=1
             chmod +x vpnhide/kpatch/scripts/apply.sh
 
             if [[ "${{ env.KERNEL_VERSION }}" == "5.4" ]]; then
@@ -22,6 +23,13 @@ runs:
 
             else
                 echo "[-] Kernel version not supported!"
+                false
+
+            fi
+
+            # kpatch stops on a source shape it does not recognize; don't build a kernel without the driver
+            if [ ! -f security/vpnhide/core.c ]; then
+                echo "::error::VPNHide kpatch was not applied: security/vpnhide/core.c is missing"
                 false
 
             fi
