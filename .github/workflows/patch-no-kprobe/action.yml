@@ -56,8 +56,10 @@ runs:
 
             sed -i 's/static void security_dump_masked_av(struct policydb \*policydb,/void security_dump_masked_av(struct policydb *policydb,/' security/selinux/ss/services.c
 
-            # Provide fallback stub when CONFIG_AUDIT is not enabled in defconfig
-            if ! grep -q "security_dump_masked_av_audit_stub" "security/selinux/ss/services.c" 2>/dev/null; then
+            # Only definitions guarded by CONFIG_AUDIT need a stub when audit is disabled (E404).
+            # Some trees (Butterfly) define it unconditionally and would fail with a duplicate symbol.
+            AUDIT_GUARD=$(awk '/^[[:space:]]*#(if|ifdef|ifndef|else|elif|endif)/ { guard=$0 } !done && /security_dump_masked_av[[:space:]]*\(/ { print guard; done=1 }' security/selinux/ss/services.c)
+            if [[ "$AUDIT_GUARD" =~ ^[[:space:]]*#(ifdef[[:space:]]+CONFIG_AUDIT|if[[:space:]]+defined\([[:space:]]*CONFIG_AUDIT) ]] && ! grep -q "security_dump_masked_av_audit_stub" "security/selinux/ss/services.c" 2>/dev/null; then
                 printf '\n/* security_dump_masked_av_audit_stub: fallback when CONFIG_AUDIT is disabled */\n#ifndef CONFIG_AUDIT\nvoid security_dump_masked_av(struct policydb *policydb, struct context *scontext, struct context *tcontext, u16 tclass, u32 permissions, const char *reason) {}\n#endif\n' >> security/selinux/ss/services.c
             fi
 

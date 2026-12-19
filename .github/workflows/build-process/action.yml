@@ -35,6 +35,13 @@ runs:
         run: |
           cd $GITHUB_WORKSPACE/device_kernel/
 
+          # Some 4.19 trees add -Wno-unaligned-access unconditionally; older Clang
+          # rejects it and the kernel turns unknown warning options into errors.
+          EXTRAWARN=scripts/Makefile.extrawarn
+          if grep -q '^KBUILD_CFLAGS += -Wno-unaligned-access$' "$EXTRAWARN" 2>/dev/null; then
+            sed -i 's|^KBUILD_CFLAGS += -Wno-unaligned-access$|KBUILD_CFLAGS += $(call cc-disable-warning, unaligned-access)|' "$EXTRAWARN"
+          fi
+
           # Function
           BUILD_PROCESS(){
           set -o pipefail
