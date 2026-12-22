@@ -939,9 +939,9 @@ jobs:
 
       - name: Create GitHub Release and Upload Assets
         run: |
-          gh release create "${{ env.NEW_TAG }}" ./downloaded-artifacts/* \
-            --title "${{ env.RELEASE_NAME }} ${{ env.TIME }}" \
-            --notes "${{ env.RELEASE_NOTES }}"
+          gh release create "$NEW_TAG" ./downloaded-artifacts/* \
+            --title "$RELEASE_NAME $TIME" \
+            --notes "$RELEASE_NOTES"
 
       - name: Display Files Uploaded
         run: |
