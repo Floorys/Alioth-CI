@@ -626,7 +626,7 @@ jobs:
       CUSTOM_CMDS: ""
       EXTRA_CMDS: ""
 
-      KERNEL_SOURCE: "https://github.com/rezadinosaurus/android_kernel_qcom_sm8250.git"
+      KERNEL_SOURCE: "https://github.com/rezadinosaurus/butterflies_xiaomi_sm8250.git"
       KERNEL_BRANCH: "${{ inputs.rezadinosaurus_branch || 'lineage-latte' }}"
 
       CLANG_SOURCE: ""
