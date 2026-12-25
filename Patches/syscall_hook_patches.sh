@@ -28,12 +28,22 @@ echo "Current syscall patch version:$PATCH_LEVEL"
 for i in "${patch_files[@]}"; do
 
     if grep -q "ksu_handle" "$i"; then
-        echo "[-] Warning: $i contains KernelSU"
-        echo "[+] Code in here:"
-        grep -n "ksu_handle" "$i"
-        echo "[-] End of file."
-        echo "======================================"
-        continue
+        required_hook=""
+        case "$i" in
+        fs/stat.c) required_hook="ksu_handle_stat" ;;
+        kernel/reboot.c) required_hook="ksu_handle_sys_reboot" ;;
+        esac
+
+        if [[ -z "$required_hook" || $(grep -c "$required_hook" "$i") -gt 0 ]]; then
+            echo "[-] Warning: $i contains the required KernelSU hook"
+            echo "[+] Code in here:"
+            grep -n "ksu_handle" "$i"
+            echo "[-] End of file."
+            echo "======================================"
+            continue
+        fi
+
+        echo "[+] $i contains another KernelSU hook but is missing $required_hook; continuing patch."
     fi
 
     case $i in
