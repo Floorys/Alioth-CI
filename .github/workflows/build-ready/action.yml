@@ -51,11 +51,23 @@ runs:
           if [[ "${{ env.PACK_METHOD }}" == "AnyKernel3" ]]; then
             cd $GITHUB_WORKSPACE/device_kernel
 
-            if [[ -d "AnyKernel3" ]]; then
-              echo "[+] Found AnyKernel3 in Kernel!"
+            # The configured AK3_SOURCE always wins over an AnyKernel3 bundled
+            # in the kernel tree: bundled copies ship unconfigured (stock
+            # osm0sis template), which silently produced generic zips.
+            if [[ -n "${{ env.AK3_SOURCE }}" ]]; then
+              if [[ -d "AnyKernel3" ]]; then
+                echo "[+] Found AnyKernel3 bundled in kernel source, replacing it with configured AK3_SOURCE..."
+                rm -rf AnyKernel3
+              fi
+              git clone "${{ env.AK3_SOURCE }}" -b "${{ env.AK3_BRANCH }}" AnyKernel3 --depth=1
+              echo "[+] Cloned configured AnyKernel3: ${{ env.AK3_SOURCE }} (${{ env.AK3_BRANCH }})"
+
+            elif [[ -d "AnyKernel3" ]]; then
+              echo "[+] No AK3_SOURCE configured, using AnyKernel3 bundled in kernel source."
 
             else
-              git clone "${{ env.AK3_SOURCE }}" -b "${{ env.AK3_BRANCH }}" AnyKernel3 --depth=1
+              echo "[-] No AnyKernel3 bundled in kernel source and no AK3_SOURCE configured!"
+              false
 
             fi
           elif [[ "${{ env.PACK_METHOD }}" == "MKBOOTIMG" ]] || [ "${{ env.DEFCONFIG_FROM_BOOT }}" == "true" ]; then
