@@ -29,7 +29,24 @@ runs:
           else
             echo "Now using custom AnyKernel3."
 
-            if [[ "${{ env.AK3_SOURCE }}" =~ "kvsnr113" ]]; then
+            if [[ "${{ env.AK3_SOURCE }}" =~ "kaixenberg" ]]; then
+              echo "Configuring kaixenberg (NidhiKernel) AnyKernel3 for ${{ env.DEVICE_CODENAME }}..."
+              # This AK3 ships preconfigured for alioth/aliothin: devicecheck=1,
+              # block=/dev/block/bootdevice/by-name/boot and is_slot_device=1
+              # (alioth is A/B). Do NOT apply the osm0sis template seds above
+              # (devicecheck=0 / BLOCK=auto) to it, only toggle modules if asked.
+              if [[ "${{ env.PACK_KMODULES }}" == "true" ]]; then
+                sed -i 's/^do\.modules=.*/do.modules=1/' AnyKernel3/anykernel.sh
+              fi
+              # Warn (don't silently rewrite) if upstream drops the alioth setup.
+              grep -q '^device\.name1=alioth' AnyKernel3/anykernel.sh \
+                || echo "::warning::kaixenberg AnyKernel3: device.name1 is not alioth in anykernel.sh"
+              grep -q '^do\.devicecheck=1' AnyKernel3/anykernel.sh \
+                || echo "::warning::kaixenberg AnyKernel3: do.devicecheck is not 1 in anykernel.sh"
+              grep -q 'bootdevice/by-name/boot' AnyKernel3/anykernel.sh \
+                || echo "::warning::kaixenberg AnyKernel3: boot block is not bootdevice/by-name/boot in anykernel.sh"
+
+            elif [[ "${{ env.AK3_SOURCE }}" =~ "kvsnr113" ]]; then
               echo "Configuring kvsnr113 AnyKernel3 for ${{ env.DEVICE_CODENAME }}..."
               sed -i "s/^devicename=.*/devicename=${{ env.DEVICE_CODENAME }}/" AnyKernel3/anykernel.sh
               sed -i 's/mv \*-Image \$home\/Image/\[ -f \*-Image \] \&\& mv \*-Image \$home\/Image 2>\/dev\/null || true/' AnyKernel3/anykernel.sh
@@ -70,7 +87,14 @@ runs:
 
           fi
 
-          if [[ -f "$IMAGE_DIR/dtb.img" ]]; then
+          if [[ "${{ env.AK3_SOURCE }}" =~ "kaixenberg" ]]; then
+            # NidhiKernel AK3 on alioth must not pack dtb: the vendor_boot dtb
+            # comes from the ROM (kernel DT changes are in dtbo.img), and a
+            # bundled dtb would make AK3 overwrite vendor_boot. See
+            # https://github.com/kaixenberg/NidhiKernel-AnyKernel3 README.
+            echo "[+] kaixenberg AnyKernel3 for alioth: skipping dtb packing (vendor_boot dtb comes from ROM)."
+
+          elif [[ -f "$IMAGE_DIR/dtb.img" ]]; then
             cp -fp $IMAGE_DIR/dtb.img tmp/dtb
             echo "Found dtb.img, converted dtb !"
 
@@ -113,10 +137,15 @@ runs:
 
           fi
 
-          # Also provide device-prefixed copies (e.g. alioth-Image, alioth-dtb, alioth-dtbo.img) for custom AnyKernel3 scripts
-          [ -f tmp/Image ] && cp -fp tmp/Image "tmp/${{ env.DEVICE_CODENAME }}-Image" 2>/dev/null || true
-          [ -f tmp/dtb ] && cp -fp tmp/dtb "tmp/${{ env.DEVICE_CODENAME }}-dtb" 2>/dev/null || true
-          [ -f tmp/dtbo.img ] && cp -fp tmp/dtbo.img "tmp/${{ env.DEVICE_CODENAME }}-dtbo.img" 2>/dev/null || true
+          # Also provide device-prefixed copies (e.g. alioth-Image, alioth-dtb, alioth-dtbo.img)
+          # for custom AnyKernel3 scripts that look for them (e.g. kvsnr113).
+          # NidhiKernel AK3 (kaixenberg) uses the plain Image/dtbo.img names,
+          # so don't bloat its zip with unused prefixed copies.
+          if [[ ! "${{ env.AK3_SOURCE }}" =~ "kaixenberg" ]]; then
+            [ -f tmp/Image ] && cp -fp tmp/Image "tmp/${{ env.DEVICE_CODENAME }}-Image" 2>/dev/null || true
+            [ -f tmp/dtb ] && cp -fp tmp/dtb "tmp/${{ env.DEVICE_CODENAME }}-dtb" 2>/dev/null || true
+            [ -f tmp/dtbo.img ] && cp -fp tmp/dtbo.img "tmp/${{ env.DEVICE_CODENAME }}-dtbo.img" 2>/dev/null || true
+          fi
 
           cp -rp ./AnyKernel3/* tmp
           cd tmp

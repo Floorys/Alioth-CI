@@ -272,7 +272,8 @@ jobs:
       SUSFS_ENABLE: "${{ format('{0}', inputs.susfs_enable != false) }}"
       SUSFS_FIXED: false
 
-      AK3_SOURCE: "https://github.com/osm0sis/AnyKernel3.git"
+      # Preconfigured AnyKernel3 for alioth (devicecheck on, A/B boot/dtbo).
+      AK3_SOURCE: "https://github.com/kaixenberg/NidhiKernel-AnyKernel3.git"
       AK3_BRANCH: "master"
 
       BOOT_SOURCE: ""
@@ -461,6 +462,7 @@ jobs:
       SUSFS_ENABLE: "${{ format('{0}', inputs.susfs_enable != false) }}"
       SUSFS_FIXED: false
 
+      # E404 keeps its own custom AnyKernel3 (interactive ROM/DTB/battery installer).
       AK3_SOURCE: "https://github.com/kvsnr113/AnyKernel3.git"
       AK3_BRANCH: "main"
 
@@ -653,7 +655,8 @@ jobs:
       SUSFS_ENABLE: "${{ format('{0}', inputs.susfs_enable != false) }}"
       SUSFS_FIXED: false
 
-      AK3_SOURCE: "https://github.com/osm0sis/AnyKernel3.git"
+      # Preconfigured AnyKernel3 for alioth (devicecheck on, A/B boot/dtbo).
+      AK3_SOURCE: "https://github.com/kaixenberg/NidhiKernel-AnyKernel3.git"
       AK3_BRANCH: "master"
 
       BOOT_SOURCE: ""
