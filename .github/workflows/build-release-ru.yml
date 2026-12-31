@@ -83,7 +83,7 @@ on:
           - "lineage-mocca"
 
       kernelsu_fork:
-        description: "KernelSU / менеджер (SUSFS совместим только с bakasu; не совместим с: next, xxksu (RexxSU), rsuntk, sukisu)"
+        description: "KernelSU / менеджер (SUSFS доступен с bakasu и next)"
         required: true
         type: choice
         default: "bakasu"
@@ -101,7 +101,7 @@ on:
         default: true
 
       susfs_enable:
-        description: "Включить SUSFS (работает ТОЛЬКО с bakasu; НЕ поддерживается в Butterfly — там исп. NoMount)"
+        description: "Включить SUSFS (bakasu или next; в Butterfly используется NoMount)"
         required: true
         type: boolean
         default: true

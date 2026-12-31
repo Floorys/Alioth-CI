@@ -8,8 +8,29 @@ runs:
         run: |
           cd $GITHUB_WORKSPACE/device_kernel
 
+          if [[ "$SUSFS_ENABLE" == "true" && "$KERNELSU_AUTO_FORK" == "next" ]]; then
+            # Next's syscall-table backend handles exec/stat and its LSM hooks handle setuid.
+            # The supercall still needs the reboot entry point in manual-hook mode.
+            python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          path = Path("kernel/reboot.c")
+          source = path.read_text()
+          if "ksu_handle_sys_reboot" not in source:
+              pattern = r"(SYSCALL_DEFINE4\(reboot,\s*int,\s*magic1,\s*int,\s*magic2,\s*unsigned int,\s*cmd,\s*void __user \*,\s*arg\)\s*\{[^}]*?\bint ret = 0;)"
+              match = re.search(pattern, source)
+              if not match:
+                  raise SystemExit("Cannot locate reboot syscall for KernelSU-Next")
+              declaration = "#ifdef CONFIG_KSU\nextern int ksu_handle_sys_reboot(int, int, unsigned int, void __user **);\n#endif\n"
+              hook = "\n#ifdef CONFIG_KSU\n\tif (system_state == SYSTEM_RUNNING)\n\t\tksu_handle_sys_reboot(magic1, magic2, cmd, &arg);\n#endif"
+              source = source[:match.start()] + declaration + match.group(1) + hook + source[match.end():]
+              path.write_text(source)
+          PY
+            echo "[+] KernelSU-Next reboot hook ready."
+
           # Detect SUSFS is used to enable the SUSFS inline hook
-          if [[ ${{ env.SUSFS_ENABLE }} == "true" ]]; then
+          elif [[ "$SUSFS_ENABLE" == "true" ]]; then
             # Core
             cp /tmp/Patches/susfs_inline_hook_patches.sh ./
             bash susfs_inline_hook_patches.sh ./

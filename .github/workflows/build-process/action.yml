@@ -111,6 +111,15 @@ runs:
             fi
           fi
 
+          if [[ "$KERNELSU_AUTO_FORK" == "next" && "$SUSFS_ENABLE" == "true" ]]; then
+            for OPTION in CONFIG_KSU=y CONFIG_KSU_SUSFS=y CONFIG_KSU_SYSCALL_TABLE_HOOK=y; do
+              if ! grep -Fxq "$OPTION" out/.config; then
+                echo "::error::KernelSU-Next requires $OPTION in the generated kernel config."
+                exit 1
+              fi
+            done
+          fi
+
           # KPM Detect
           if [[ "${{ env.KPM_ENABLE }}" == "true" ]]; then
             if grep -q "CONFIG_KALLSYMS_ALL=y" "out/.config"; then

@@ -69,7 +69,7 @@
 | Патч / Функция (Workflow Option) | LineageOS (`sm8250`) | E404 (`sm8250`) | Butterfly / Rezadinosaurus (`sm8250`) | Примечания |
 |---|:---:|:---:|:---:|---|
 | **KernelSU** (`kernelsu_fork`) | ✅ Все форки | ✅ Все форки | ✅ Все форки | BakaSU, Next, SukiSU-Nova, xxKSU, rsuntk |
-| **SUSFS (v2.4.0)** (`susfs_enable`) | ✅ Поддерживается | ✅ Поддерживается | ❌ **Не поддерживается** | В Butterfly конфликт патча; используйте **NoMount** |
+| **SUSFS (v2.4.0)** (`susfs_enable`) | BakaSU / Next | BakaSU / Next | ❌ **Не поддерживается** | В Butterfly конфликт патча; используйте **NoMount** |
 | **NoMount** (`nomount_enable`) | ✅ Поддерживается | ✅ Поддерживается | ✅ **Встроен в ядро** | В Butterfly Kernel `CONFIG_NOMOUNT` встроен автором |
 | **KPM (Kernel Patch Module)** (`kpm_enable`) | ✅ Поддерживается | ❌ **Не поддерживается** | ✅ **Поддерживается** | В E404 удалены структуры KPM; в Butterfly работает |
 | **Re:Kernel** (`rekernel_enable`) | ✅ Поддерживается | ✅ Поддерживается | ✅ Поддерживается | Требует cgroup v2 freezer (есть во всех 3 ядрах) |
@@ -104,7 +104,7 @@
 - **Менеджер KernelSU (`kernelsu_fork`)**: `bakasu` (по умолчанию), `next`, `xxksu`, `rsuntk`, `sukisu`.
 - **Multi-Manager (`multi_manager`)**: поддержка нескольких менеджеров для **BakaSU** (`BakaSU + Official KSU + KowSU`).
 - **SUSFS (`susfs_enable`)**: встроенные патчи скрытия рута/модулей (`v2.4.0`).  
-  > Важно: SUSFS в этом пайплайне работает **только с `kernelsu_fork=bakasu`** и не совместим с `next`, `xxksu`, `rsuntk`, `sukisu` (при несовместимой комбинации запуск прерывается с понятной ошибкой).
+  > Для LineageOS и E404 доступны `bakasu` и `next`. При выборе `next` с SUSFS используется [Non-GKI адаптация sidex15](https://github.com/sidex15/KernelSU-Next/tree/legacy-susfs-v2), закреплённая на конкретном коммите. Для `xxksu`, `rsuntk` и `sukisu` снимите галочку SUSFS. В Butterfly SUSFS отключается автоматически.
 - **NoMount (`nomount_enable`)**: подмена путей без монтирования.
 - **Baseband Guard (`bbg_enable` / `bbg_boot`)**: защита разделов (и опциональная блокировка записи в `boot`-раздел).
 - **Re:Kernel (`rekernel_enable`)**: поддержка Re:Kernel для управления заморозкой процессов.

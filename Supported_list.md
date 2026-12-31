@@ -11,7 +11,7 @@
 | Патч / Функция (Workflow Option) | LineageOS (`sm8250`) | E404 (`sm8250`) | Butterfly / Rezadinosaurus (`sm8250`) | Примечания / Notes |
 |---|:---:|:---:|:---:|---|
 | **KernelSU** (`kernelsu_fork`) | ✅ Все форки | ✅ Все форки | ✅ Все форки | BakaSU, Next, SukiSU-Nova, xxKSU, rsuntk |
-| **SUSFS (v2.4.0)** (`susfs_enable`) | ✅ Поддерживается | ✅ Поддерживается | ❌ **Не поддерживается** | В Butterfly патч конфликтует с кодом ядра; используйте **NoMount** |
+| **SUSFS (v2.4.0)** (`susfs_enable`) | BakaSU / Next | BakaSU / Next | ❌ **Не поддерживается** | Next использует адаптацию sidex15; в Butterfly используйте **NoMount** |
 | **NoMount** (`nomount_enable`) | ✅ Поддерживается | ✅ Поддерживается | ✅ **Встроен в ядро** | В Butterfly Kernel `CONFIG_NOMOUNT` встроен автором из коробки |
 | **KPM (Kernel Patch Module)** (`kpm_enable`) | ✅ Поддерживается | ❌ **Не поддерживается** | ✅ **Поддерживается** | В E404 структуры KPM не поддерживаются; в Butterfly есть `set_memory.h` |
 | **Re:Kernel** (`rekernel_enable`) | ✅ Поддерживается | ✅ Поддерживается | ✅ Поддерживается | Требует cgroup v2 freezer (присутствует во всех 3 ядрах) |

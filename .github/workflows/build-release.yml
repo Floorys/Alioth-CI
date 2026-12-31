@@ -143,7 +143,7 @@ on:
           - "lineage-mocca"
 
       kernelsu_fork:
-        description: "KernelSU Fork / Manager (SUSFS is only compatible with bakasu; incompatible with: next, xxksu = RexxSU, rsuntk, sukisu)"
+        description: "KernelSU Fork / Manager (SUSFS supports bakasu and next on LineageOS/E404)"
         required: true
         type: choice
         default: "bakasu"
@@ -161,7 +161,7 @@ on:
         default: true
 
       susfs_enable:
-        description: "Enable SUSFS (works ONLY with bakasu; NOT supported in Butterfly — use NoMount instead)"
+        description: "Enable SUSFS (bakasu or next; Butterfly uses NoMount)"
         required: true
         type: boolean
         default: true
@@ -230,6 +230,8 @@ on:
     - cron: '0 3 * * 3'
 
 env:
+  NEXT_SUSFS_REPO: "https://github.com/sidex15/KernelSU-Next.git"
+  NEXT_SUSFS_REV: "d999a2aff11575c6e2f520129ecffb7c6058fb02"
   MULTI_MANAGER: "${{ format('{0}', github.event_name == 'schedule' || inputs.multi_manager == true) }}"
   SUSFS_ENABLE: "${{ format('{0}', github.event_name == 'schedule' || inputs.susfs_enable == true) }}"
   NOMOUNT_ENABLE: "${{ format('{0}', github.event_name == 'schedule' || inputs.nomount_enable == true) }}"
@@ -352,8 +354,8 @@ jobs:
             echo "::notice::Поддержка KPM (Kernel Patch Module) ВЫКЛЮЧЕНА (KPM disabled)"
           fi
 
-          if [[ "${{ env.SUSFS_ENABLE }}" == "true" && "${{ env.KERNELSU_AUTO_FORK }}" != "bakasu" ]]; then
-            echo "::error::SUSFS v2.4.0 совместим только с 'bakasu'! Менеджеры 'next', 'xxksu', 'rsuntk', 'sukisu' НЕ поддерживают SUSFS в этом репозитории. Выберите 'bakasu' или снимите галочку SUSFS (SUSFS is incompatible with '${{ env.KERNELSU_AUTO_FORK }}', works only with 'bakasu')."
+          if [[ "${{ env.SUSFS_ENABLE }}" == "true" && "${{ env.KERNELSU_AUTO_FORK }}" != "bakasu" && "${{ env.KERNELSU_AUTO_FORK }}" != "next" ]]; then
+            echo "::error::SUSFS requires bakasu or next for this kernel."
             exit 1
           fi
 
@@ -540,8 +542,8 @@ jobs:
             echo "::notice::Поддержка KPM (Kernel Patch Module) ВЫКЛЮЧЕНА (KPM disabled)"
           fi
 
-          if [[ "${{ env.SUSFS_ENABLE }}" == "true" && "${{ env.KERNELSU_AUTO_FORK }}" != "bakasu" ]]; then
-            echo "::error::SUSFS v2.4.0 совместим только с 'bakasu'! Менеджеры 'next', 'xxksu', 'rsuntk', 'sukisu' НЕ поддерживают SUSFS в этом репозитории. Выберите 'bakasu' или снимите галочку SUSFS (SUSFS is incompatible with '${{ env.KERNELSU_AUTO_FORK }}', works only with 'bakasu')."
+          if [[ "${{ env.SUSFS_ENABLE }}" == "true" && "${{ env.KERNELSU_AUTO_FORK }}" != "bakasu" && "${{ env.KERNELSU_AUTO_FORK }}" != "next" ]]; then
+            echo "::error::SUSFS requires bakasu or next for this kernel."
             exit 1
           fi
 
@@ -874,9 +876,16 @@ jobs:
               KSU_INFO="[KernelSU-SukiSU-Nova](https://github.com/SukiSU-Nova/SukiSU-Nova) Version: $VER"
               ;;
             next)
-              git clone -b legacy https://github.com/KernelSU-Next/KernelSU-Next.git KernelSU-tmp
+              if [[ "$SUSFS_ENABLE" == "true" && "$KERNEL_TARGET" != "rezadinosaurus" ]]; then
+                git clone "$NEXT_SUSFS_REPO" KernelSU-tmp
+                git -C KernelSU-tmp checkout --detach "$NEXT_SUSFS_REV"
+                KSU_INFO_LINK="https://github.com/sidex15/KernelSU-Next"
+              else
+                git clone -b legacy https://github.com/KernelSU-Next/KernelSU-Next.git KernelSU-tmp
+                KSU_INFO_LINK="https://github.com/KernelSU-Next/KernelSU-Next"
+              fi
               VER=$(cd KernelSU-tmp && expr $(/usr/bin/git rev-list --count HEAD) + 30000)
-              KSU_INFO="[KernelSU-Next](https://github.com/KernelSU-Next/KernelSU-Next) Version: $VER"
+              KSU_INFO="[KernelSU-Next]($KSU_INFO_LINK) Version: $VER"
               ;;
             *)
               git clone -b main https://github.com/Baka-SU/BakaSU.git KernelSU-tmp

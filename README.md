@@ -68,7 +68,7 @@ It also aims to provide an easier compilation process using **GitHub Actions**, 
 | Patch / Feature | LineageOS (`sm8250`) | E404 (`sm8250`) | Butterfly / Rezadinosaurus (`sm8250`) | Notes |
 |---|:---:|:---:|:---:|---|
 | **KernelSU** (`kernelsu_fork`) | ✅ All forks | ✅ All forks | ✅ All forks | BakaSU, Next, SukiSU-Nova, xxKSU, rsuntk |
-| **SUSFS (v2.4.0)** (`susfs_enable`) | ✅ Supported | ✅ Supported | ❌ **Not Supported** | Patch conflicts with Butterfly tree; use **NoMount** |
+| **SUSFS (v2.4.0)** (`susfs_enable`) | BakaSU / Next | BakaSU / Next | ❌ **Not Supported** | Patch conflicts with Butterfly tree; use **NoMount** |
 | **NoMount** (`nomount_enable`) | ✅ Supported | ✅ Supported | ✅ **Built-in** | `CONFIG_NOMOUNT` is natively built into Butterfly Kernel |
 | **KPM (Kernel Patch Module)** (`kpm_enable`) | ✅ Supported | ❌ **Not Supported** | ✅ **Supported** | E404 does not support KPM; Butterfly includes `set_memory.h` |
 | **Re:Kernel** (`rekernel_enable`) | ✅ Supported | ✅ Supported | ✅ Supported | Requires cgroup v2 freezer (supported on all 3 kernels) |

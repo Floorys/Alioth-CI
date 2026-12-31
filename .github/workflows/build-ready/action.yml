@@ -165,8 +165,7 @@ runs:
                 KERNELSU_NAME="KernelSU-Next"
                 KERNELSU_ORIGIN_BRANCH="legacy"
                 if [[ "${{ env.SUSFS_ENABLE }}" == "true" ]]; then
-                    echo "[-] ${{ env.KERNELSU_AUTO_FORK }} doesn't support SUSFS! "
-                    false
+                    KERNELSU_BRANCH="$NEXT_SUSFS_REV"
                 else
                     KERNELSU_BRANCH="legacy"
                 fi
@@ -197,8 +196,16 @@ runs:
 
             fi
 
+            # The Non-GKI SUSFS integration is maintained in the sidex15 fork.
+            if [[ "${{ env.KERNELSU_AUTO_FORK }}" == "next" && "${{ env.SUSFS_ENABLE }}" == "true" ]]; then
+                git clone "$NEXT_SUSFS_REPO" "$KERNELSU_FOLDER"
+                git -C "$KERNELSU_FOLDER" checkout --detach "$KERNELSU_BRANCH"
+                ln -sf "../$KERNELSU_FOLDER/kernel" drivers/kernelsu
+                grep -q "kernelsu" "$GITHUB_WORKSPACE/device_kernel/drivers/Makefile" || printf '\nobj-$(CONFIG_KSU) += kernelsu/\n' >> "$GITHUB_WORKSPACE/device_kernel/drivers/Makefile"
+                grep -q 'source "drivers/kernelsu/Kconfig"' "$GITHUB_WORKSPACE/device_kernel/drivers/Kconfig" || sed -i '/endmenu/i\source "drivers/kernelsu/Kconfig"' "$GITHUB_WORKSPACE/device_kernel/drivers/Kconfig"
+
             # SukiSU's setup.sh clones from an external host; use its GitHub mirror directly.
-            if [[ "${{ env.KERNELSU_METHOD }}" == "shell" && "${{ env.KERNELSU_AUTO_FORK }}" != "sukisu" ]]; then
+            elif [[ "${{ env.KERNELSU_METHOD }}" == "shell" && "${{ env.KERNELSU_AUTO_FORK }}" != "sukisu" ]]; then
                 curl -sSL "https://raw.githubusercontent.com/${KERNELSU_AUTHOR}/${KERNELSU_NAME}/refs/heads/${KERNELSU_ORIGIN_BRANCH}/kernel/setup.sh" | bash -s "$KERNELSU_BRANCH"
 
             elif [[ "${{ env.KERNELSU_METHOD }}" == "manual" || ( "${{ env.KERNELSU_METHOD }}" == "shell" && "${{ env.KERNELSU_AUTO_FORK }}" == "sukisu" ) ]]; then
@@ -347,7 +354,7 @@ runs:
 
           fi
 
-          if [[ "${{ env.KERNELSU_SOURCE }}" == *SukiSU* ]] || [[ "${{ env.KERNELSU_AUTO_FORK }}" == "sukisu" ]] || [[ "${{ env.KERNELSU_SOURCE }}" == *BakaSU* ]] || [[ "${{ env.KERNELSU_AUTO_FORK }}" == "bakasu" ]]; then
+          if [[ "${{ env.KERNELSU_SOURCE }}" == *SukiSU* ]] || [[ "${{ env.KERNELSU_AUTO_FORK }}" == "sukisu" ]] || [[ "${{ env.KERNELSU_SOURCE }}" == *BakaSU* ]] || [[ "${{ env.KERNELSU_AUTO_FORK }}" == "bakasu" ]] || [[ "${{ env.KERNELSU_AUTO_FORK }}" == "next" ]]; then
             if [[ "${{ env.SUSFS_ENABLE }}" != "true" ]]; then
                 echo "CONFIG_KSU_SUSFS=n" >> ./arch/${{ env.KERNEL_ARCH }}/configs/${{ env.DEFCONFIG_NAME }}
 
@@ -357,6 +364,10 @@ runs:
           fi
 
           if [[ "${{ env.KERNELSU_SOURCE }}" == *Next* ]] || [[ "${{ env.KERNELSU_AUTO_FORK }}" == "next" ]]; then
+            if [[ "${{ env.SUSFS_ENABLE }}" == "true" ]]; then
+                echo "CONFIG_KSU_MANUAL_HOOK=n" >> ./arch/${{ env.KERNEL_ARCH }}/configs/${{ env.DEFCONFIG_NAME }}
+                echo "CONFIG_KSU_SYSCALL_TABLE_HOOK=y" >> ./arch/${{ env.KERNEL_ARCH }}/configs/${{ env.DEFCONFIG_NAME }}
+            fi
             if [ "${{ env.FIRST_VERSION }}" -lt 5 ] && [ "${{ env.SECOND_VERSION }}" -lt 10 ]; then
                 echo "CONFIG_KSU_ALLOWLIST_WORKAROUND=y" >> ./arch/${{ env.KERNEL_ARCH }}/configs/${{ env.DEFCONFIG_NAME }}
             fi
