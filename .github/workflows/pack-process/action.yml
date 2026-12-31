@@ -7,20 +7,34 @@ runs:
         if: env.PACK_METHOD == 'AnyKernel3'
         shell: bash
         run: |
-          TIME=$(date +"%Y%m%d%H%M%S")
+          cd "$GITHUB_WORKSPACE/device_kernel"
+          IMAGE_DIR="$PWD/out/arch/$KERNEL_ARCH/boot"
+          PACK_NAME="$DEVICE_CODENAME-$ROM_TEXT-$(date +'%Y%m%d%H%M%S')-$PACK_METHOD.zip"
+          PACK_DIR=$(mktemp -d "$PWD/.anykernel.XXXXXX")
+          trap 'rm -rf -- "$PACK_DIR"' EXIT
+          PAYLOAD="$PACK_DIR/payload"
+          mkdir "$PAYLOAD"
 
-          cd $GITHUB_WORKSPACE/device_kernel/
-          IMAGE_DIR="$GITHUB_WORKSPACE/device_kernel/out/arch/${{ env.KERNEL_ARCH }}/boot"
+          if [[ ! "$DEVICE_CODENAME" =~ ^[a-zA-Z0-9_-]+$ ]]; then
+            echo "::error::Invalid AnyKernel3 device codename '$DEVICE_CODENAME'."
+            exit 1
+          fi
 
-          mkdir -p tmp
-
-          if [[ "${{ env.AK3_SOURCE }}" =~ "osm0sis" ]]; then
+          if [[ "$AK3_SOURCE" == *osm0sis* ]]; then
             sed -i 's/ExampleKernel by osm0sis @ xda-developers/NonGKI Kernel Build by JackAltman @ GitHub/g' AnyKernel3/anykernel.sh
-            sed -i 's/do.devicecheck=1/do.devicecheck=0/g' AnyKernel3/anykernel.sh
+            sed -i -E \
+              -e 's/^do\.devicecheck=.*/do.devicecheck=1/' \
+              -e 's/^(device\.name[^=]*)=.*/\1=/' \
+              -e "s/^device\.name1=.*/device.name1=$DEVICE_CODENAME/" AnyKernel3/anykernel.sh
+            if ! grep -Fxq 'do.devicecheck=1' AnyKernel3/anykernel.sh ||
+               ! grep -Fxq "device.name1=$DEVICE_CODENAME" AnyKernel3/anykernel.sh; then
+              echo "::error::Could not configure the AnyKernel3 device check for $DEVICE_CODENAME."
+              exit 1
+            fi
             sed -i 's!BLOCK=/dev/block/platform/omap/omap_hsmmc.0/by-name/boot;!BLOCK=auto;!g' AnyKernel3/anykernel.sh
             sed -i 's/IS_SLOT_DEVICE=0;/IS_SLOT_DEVICE=auto;/g' AnyKernel3/anykernel.sh
 
-            if [[ "${{ env.PACK_KMODULES }}" == "true" ]]; then
+            if [[ "$PACK_KMODULES" == "true" ]]; then
               sed -i 's/^do\.modules=.*/do.modules=1/' AnyKernel3/anykernel.sh
             fi
 
@@ -29,26 +43,26 @@ runs:
           else
             echo "Now using custom AnyKernel3."
 
-            if [[ "${{ env.AK3_SOURCE }}" =~ "kaixenberg" ]]; then
-              echo "Configuring kaixenberg (NidhiKernel) AnyKernel3 for ${{ env.DEVICE_CODENAME }}..."
-              # This AK3 ships preconfigured for alioth/aliothin: devicecheck=1,
-              # block=/dev/block/bootdevice/by-name/boot and is_slot_device=1
-              # (alioth is A/B). Do NOT apply the osm0sis template seds above
-              # (devicecheck=0 / BLOCK=auto) to it, only toggle modules if asked.
-              if [[ "${{ env.PACK_KMODULES }}" == "true" ]]; then
+            if [[ "$AK3_SOURCE" == *kaixenberg* ]]; then
+              echo "Using NidhiKernel AnyKernel3 for $DEVICE_CODENAME."
+              if ! grep -Fxq 'do.devicecheck=1' AnyKernel3/anykernel.sh ||
+                 ! grep -Fxq "device.name1=$DEVICE_CODENAME" AnyKernel3/anykernel.sh; then
+                echo "::error::NidhiKernel AnyKernel3 device check is missing or incorrect for $DEVICE_CODENAME."
+                exit 1
+              fi
+              if [[ "$PACK_KMODULES" == "true" ]]; then
                 sed -i 's/^do\.modules=.*/do.modules=1/' AnyKernel3/anykernel.sh
               fi
-              # Warn (don't silently rewrite) if upstream drops the alioth setup.
-              grep -q '^device\.name1=alioth' AnyKernel3/anykernel.sh \
-                || echo "::warning::kaixenberg AnyKernel3: device.name1 is not alioth in anykernel.sh"
-              grep -q '^do\.devicecheck=1' AnyKernel3/anykernel.sh \
-                || echo "::warning::kaixenberg AnyKernel3: do.devicecheck is not 1 in anykernel.sh"
               grep -q 'bootdevice/by-name/boot' AnyKernel3/anykernel.sh \
                 || echo "::warning::kaixenberg AnyKernel3: boot block is not bootdevice/by-name/boot in anykernel.sh"
 
-            elif [[ "${{ env.AK3_SOURCE }}" =~ "kvsnr113" ]]; then
-              echo "Configuring kvsnr113 AnyKernel3 for ${{ env.DEVICE_CODENAME }}..."
-              sed -i "s/^devicename=.*/devicename=${{ env.DEVICE_CODENAME }}/" AnyKernel3/anykernel.sh
+            elif [[ "$AK3_SOURCE" == *kvsnr113* ]]; then
+              echo "Configuring kvsnr113 AnyKernel3 for $DEVICE_CODENAME..."
+              sed -i "s/^devicename=.*/devicename=$DEVICE_CODENAME/" AnyKernel3/anykernel.sh
+              if ! grep -Fxq "devicename=$DEVICE_CODENAME" AnyKernel3/anykernel.sh; then
+                echo "::error::Could not set the E404 installer codename to $DEVICE_CODENAME."
+                exit 1
+              fi
               sed -i 's/mv \*-Image \$home\/Image/\[ -f \*-Image \] \&\& mv \*-Image \$home\/Image 2>\/dev\/null || true/' AnyKernel3/anykernel.sh
               sed -i 's/mv \*-dtb \$home\/dtb/\[ -f \*-dtb \] \&\& mv \*-dtb \$home\/dtb 2>\/dev\/null || true/' AnyKernel3/anykernel.sh
               sed -i 's/mv \*-dtbo\.img \$home\/dtbo\.img/\[ -f \*-dtbo.img \] \&\& mv \*-dtbo.img \$home\/dtbo.img 2>\/dev\/null || true/' AnyKernel3/anykernel.sh
@@ -56,105 +70,105 @@ runs:
 
           fi
 
-          if [[ -f "$IMAGE_DIR/Image.gz-dtb" ]]; then
-            cp -fp $IMAGE_DIR/Image.gz-dtb tmp
-            echo "Found Image.gz-dtb !"
-
-          elif [[ -f "$IMAGE_DIR/Image-dtb" ]]; then
-            cp -fp $IMAGE_DIR/Image-dtb tmp
-            echo "Found Image-dtb !"
-
-          elif [[ -f "$IMAGE_DIR/Image.gz" ]]; then
-            cp -fp $IMAGE_DIR/Image.gz tmp
-            echo "Found Image.gz !"
-
-          elif [[ -f "$IMAGE_DIR/Image" ]]; then
-            cp -fp $IMAGE_DIR/Image tmp
-            echo "Found Image !"
-
-          else
-            echo "[-] Could not find kernel Image in $IMAGE_DIR!"
+          KERNEL_IMAGE=""
+          for IMAGE in Image.gz-dtb Image-dtb Image.gz Image; do
+            if [[ -s "$IMAGE_DIR/$IMAGE" ]]; then
+              KERNEL_IMAGE="$IMAGE"
+              break
+            fi
+          done
+          if [[ -z "$KERNEL_IMAGE" ]]; then
+            echo "::error::No non-empty kernel image found in $IMAGE_DIR."
             exit 1
-
           fi
 
-          if [[ -f "$IMAGE_DIR/dtbo.img" ]]; then
-            cp -fp $IMAGE_DIR/dtbo.img tmp
-            echo "Found dtbo.img !"
+          cp -rp ./AnyKernel3/* "$PAYLOAD/"
+          cp -fp "$IMAGE_DIR/$KERNEL_IMAGE" "$PAYLOAD/"
+          echo "Found $KERNEL_IMAGE."
 
+          if [[ -s "$IMAGE_DIR/dtbo.img" ]]; then
+            cp -fp "$IMAGE_DIR/dtbo.img" "$PAYLOAD/"
+            echo "Found dtbo.img !"
+          elif [[ "$NEED_DTBO" == "true" || -f "$IMAGE_DIR/dtbo.img" ]]; then
+            echo "::error::Missing or empty dtbo.img in $IMAGE_DIR."
+            exit 1
           else
             echo "[-] Could not found dtbo.img! Your device maybe needn't the file."
-
           fi
 
-          if [[ "${{ env.AK3_SOURCE }}" =~ "kaixenberg" ]]; then
-            # NidhiKernel AK3 on alioth must not pack dtb: the vendor_boot dtb
-            # comes from the ROM (kernel DT changes are in dtbo.img), and a
-            # bundled dtb would make AK3 overwrite vendor_boot. See
-            # https://github.com/kaixenberg/NidhiKernel-AnyKernel3 README.
-            echo "[+] kaixenberg AnyKernel3 for alioth: skipping dtb packing (vendor_boot dtb comes from ROM)."
+          if [[ "$AK3_SOURCE" == *kaixenberg* ]]; then
+            # Keep the ROM's vendor_boot DTB. A separate DTB makes this installer overwrite it.
+            if [[ -e "$PAYLOAD/dtb" || -e "$PAYLOAD/dtb.img" ]]; then
+              echo "::error::NidhiKernel AnyKernel3 must not bundle a separate DTB."
+              exit 1
+            fi
+            echo "[+] Keeping the ROM's vendor_boot DTB."
 
-          elif [[ -f "$IMAGE_DIR/dtb.img" ]]; then
-            cp -fp $IMAGE_DIR/dtb.img tmp/dtb
+          elif [[ -s "$IMAGE_DIR/dtb.img" ]]; then
+            cp -fp "$IMAGE_DIR/dtb.img" "$PAYLOAD/dtb"
             echo "Found dtb.img, converted dtb !"
 
-          elif [ -f "$IMAGE_DIR/dtb" ]; then
+          elif [[ -s "$IMAGE_DIR/dtb" ]]; then
             echo "Found DTB!"
-            cp -fp $IMAGE_DIR/dtb tmp
+            cp -fp "$IMAGE_DIR/dtb" "$PAYLOAD/"
 
-          elif [ "${{ env.GENERATE_DTB }}" == "true" ]; then
-            if ls $IMAGE_DIR/dts/${{ env.GENERATE_CHIP }}/*.dtb 1> /dev/null 2>&1; then
+          elif [[ "$GENERATE_DTB" == "true" ]]; then
+            if ls "$IMAGE_DIR/dts/$GENERATE_CHIP/"*.dtb > /dev/null 2>&1; then
                 DTB_PATH="dts"
-            elif ls $IMAGE_DIR/dts/vendor/${{ env.GENERATE_CHIP }}/*.dtb 1> /dev/null 2>&1; then
+            elif ls "$IMAGE_DIR/dts/vendor/$GENERATE_CHIP/"*.dtb > /dev/null 2>&1; then
                 DTB_PATH="dts/vendor"
             else
                 echo "[-] Could not found dts, abort."
                 false
             fi
 
-            cat $IMAGE_DIR/$DTB_PATH/${{ env.GENERATE_CHIP }}/*.dtb > $IMAGE_DIR/dtb
-            cp -fp $IMAGE_DIR/dtb tmp
-            echo "Generated ${{ env.GENERATE_CHIP }} DTB."
+            cat "$IMAGE_DIR/$DTB_PATH/$GENERATE_CHIP/"*.dtb > "$PAYLOAD/dtb"
+            echo "Generated $GENERATE_CHIP DTB."
+          elif [[ -f "$IMAGE_DIR/dtb.img" || -f "$IMAGE_DIR/dtb" ]]; then
+            echo "::error::Empty DTB in $IMAGE_DIR."
+            exit 1
           else
             echo "[-] Could not found dtb or dtb.img! Your device maybe needn't the file."
 
           fi
 
           # Added kernel modules to AnyKernel3
-          if [[ "${{ env.PACK_KMODULES }}" == "true" ]]; then
-            echo "[+] Packing kernel modules (.ko)..."
-            mkdir -p tmp/modules/vendor/lib/modules
-            find $GITHUB_WORKSPACE/device_kernel/out/ -name "*.ko" -exec cp -fp {} tmp/modules/vendor/lib/modules/ \;
-
-            if [ "$(ls -A tmp/modules/vendor/lib/modules/ 2>/dev/null)" ]; then
-              echo "[+] Found and copied kernel modules."
-
+          if [[ "$PACK_KMODULES" == "true" ]]; then
+            if [[ -n "$(find out/ -name '*.ko' -print -quit)" ]]; then
+              echo "[+] Packing kernel modules (.ko)..."
+              MODULE_DIR="$PAYLOAD/modules/vendor/lib/modules"
+              mkdir -p "$MODULE_DIR"
+              find out/ -name '*.ko' -exec cp -fp {} "$MODULE_DIR/" \;
             else
               echo "[-] No kernel modules found, skipping."
-              rm -rf tmp/modules
-
             fi
-
           fi
 
-          # Also provide device-prefixed copies (e.g. alioth-Image, alioth-dtb, alioth-dtbo.img)
-          # for custom AnyKernel3 scripts that look for them (e.g. kvsnr113).
-          # NidhiKernel AK3 (kaixenberg) uses the plain Image/dtbo.img names,
-          # so don't bloat its zip with unused prefixed copies.
-          if [[ ! "${{ env.AK3_SOURCE }}" =~ "kaixenberg" ]]; then
-            [ -f tmp/Image ] && cp -fp tmp/Image "tmp/${{ env.DEVICE_CODENAME }}-Image" 2>/dev/null || true
-            [ -f tmp/dtb ] && cp -fp tmp/dtb "tmp/${{ env.DEVICE_CODENAME }}-dtb" 2>/dev/null || true
-            [ -f tmp/dtbo.img ] && cp -fp tmp/dtbo.img "tmp/${{ env.DEVICE_CODENAME }}-dtbo.img" 2>/dev/null || true
+          # NidhiKernel uses plain file names. Other templates can use device-prefixed copies.
+          if [[ "$AK3_SOURCE" != *kaixenberg* ]]; then
+            for FILE in Image dtb dtbo.img; do
+              if [[ -s "$PAYLOAD/$FILE" ]]; then
+                cp -fp "$PAYLOAD/$FILE" "$PAYLOAD/$DEVICE_CODENAME-$FILE"
+              fi
+            done
           fi
 
-          cp -rp ./AnyKernel3/* tmp
-          cd tmp
-          7za a -mx9 tmp.zip *
-          cd ..
-          cp -fp tmp/tmp.zip ${{ env.DEVICE_CODENAME }}-${{ env.ROM_TEXT }}-$TIME-${{ env.PACK_METHOD }}.zip
-          rm -rf tmp
+          if [[ ! -s "$PAYLOAD/anykernel.sh" || ! -s "$PAYLOAD/META-INF/com/google/android/update-binary" ]]; then
+            echo "::error::AnyKernel3 installer files are missing or empty."
+            exit 1
+          fi
+          if [[ -f "$PAYLOAD/dtb" && ! -s "$PAYLOAD/dtb" ]]; then
+            echo "::error::Cannot package an empty DTB."
+            exit 1
+          fi
 
-          echo "PACK_NAME=${{ env.DEVICE_CODENAME }}-${{ env.ROM_TEXT }}-$TIME-${{ env.PACK_METHOD }}.zip" >> $GITHUB_ENV
+          (cd "$PAYLOAD" && 7za a -mx9 "$PACK_DIR/archive.zip" ./*)
+          if ! 7za t "$PACK_DIR/archive.zip"; then
+            echo "::error::AnyKernel3 ZIP integrity check failed."
+            exit 1
+          fi
+          mv -f -- "$PACK_DIR/archive.zip" "$PACK_NAME"
+          echo "PACK_NAME=$PACK_NAME" >> "$GITHUB_ENV"
 
       - name: Make Latest Boot Image
         if: env.PACK_METHOD == 'MKBOOTIMG'

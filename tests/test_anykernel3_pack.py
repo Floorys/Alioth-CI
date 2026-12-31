@@ -13,8 +13,10 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
+import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,6 +25,23 @@ BASH = (r"C:\Program Files\Git\bin\bash.exe" if os.name == "nt"
 
 AK3_URL = "https://github.com/kaixenberg/NidhiKernel-AnyKernel3.git"
 E404_AK3_URL = "https://github.com/kvsnr113/AnyKernel3.git"
+
+ZIP_TOOL = '''7za() {
+  case "$1" in
+    a)
+      if [[ "$CORRUPT_TEST_ZIP" == "true" ]]; then
+        printf 'invalid ZIP' > "$3"
+      else
+        "$TEST_PYTHON" -m zipfile -c "$3" "${@:4}"
+      fi
+      ;;
+    t)
+      "$TEST_PYTHON" -c 'import sys, zipfile; sys.exit(zipfile.ZipFile(sys.argv[1]).testzip() is not None)' "$2"
+      ;;
+    *) return 2 ;;
+  esac
+}
+'''
 
 
 def extract_step(workflow_relative, step_name):
@@ -35,16 +54,23 @@ def extract_step(workflow_relative, step_name):
 VALUES = {}
 
 
-@unittest.skipIf(os.name == "nt" or not BASH, "POSIX bash + stub executables required")
+@unittest.skipUnless(BASH and Path(BASH).is_file(), "Bash required")
 class AnyKernel3PackTest(unittest.TestCase):
-    def run_script(self, script, workspace, extra_env=None):
-        env = dict(os.environ, GITHUB_WORKSPACE=workspace.as_posix(),
-                   GITHUB_ENV=(workspace / "env").as_posix())
+    def run_script(self, script, workspace, extra_env=None, check=True):
+        env = dict(os.environ, **VALUES, GITHUB_WORKSPACE=workspace.as_posix(),
+                   GITHUB_ENV=(workspace / "env").as_posix(),
+                   TEST_PYTHON=Path(sys.executable).as_posix())
         if extra_env:
             env.update(extra_env)
-        return subprocess.run([BASH, "-c", script], env=env, check=True,
+        return subprocess.run([BASH, "-eo", "pipefail", "-c", script], env=env, check=check,
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                              text=True)
+                              encoding="utf-8")
+
+    def packed_names(self, kernel):
+        zips = list(kernel.glob("alioth-test-rom-*-AnyKernel3.zip"))
+        self.assertEqual(len(zips), 1)
+        with zipfile.ZipFile(zips[0]) as archive:
+            return {f"./{name}" for name in archive.namelist()}
 
     def test_kernel_ak3_sources(self):
         workflow = (ROOT / ".github/workflows/build-release.yml").read_text(encoding="utf-8")
@@ -69,7 +95,7 @@ class AnyKernel3PackTest(unittest.TestCase):
             (bundled / "BUNDLED").write_text("unconfigured stock template\n")
             mocks = '''git() {
               printf '%s\\n' "$*" >> "$GITHUB_WORKSPACE/commands"
-              for a in "$@"; do [ "$a" = "AnyKernel3" ] && target="$a"; done
+              for a in "$@"; do if [ "$a" = "AnyKernel3" ]; then target="$a"; fi; done
               mkdir -p "$target"; printf 'cloned\\n' > "$target/CLONED"
             }
             '''
@@ -114,19 +140,22 @@ is_slot_device=1;
             (boot / "dtbo.img").write_text("dtbo\n")
             (boot / "dtb").write_text("must not be packed for alioth\n")
 
-            stubbin = workspace / "stubbin"
-            stubbin.mkdir()
-            stub = stubbin / "7za"
-            stub.write_text('#!/bin/sh\n'
-                            'find . ! -name tmp.zip -type f | sort '
-                            '> "$GITHUB_WORKSPACE/zip-contents.txt"\n'
-                            'touch tmp.zip\n')
-            stub.chmod(0o755)
+            (ak3 / "anykernel.sh").write_bytes(anykernel.replace("do.devicecheck=1", "do.devicecheck=0").encode())
+            result = self.run_script(ZIP_TOOL + script, workspace, check=False)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("device check is missing or incorrect", result.stdout)
+            (ak3 / "anykernel.sh").write_bytes(anykernel.encode())
 
-            self.run_script(script, workspace,
-                            {"PATH": stubbin.as_posix() + os.pathsep + os.environ["PATH"]})
+            result = self.run_script(ZIP_TOOL + script, workspace,
+                                     {"CORRUPT_TEST_ZIP": "true"}, check=False)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("ZIP integrity check failed", result.stdout)
+            self.assertFalse(list(kernel.glob("*.zip")))
+            self.assertFalse((workspace / "env").exists())
 
-            packed = set((workspace / "zip-contents.txt").read_text().splitlines())
+            self.run_script(ZIP_TOOL + script, workspace)
+
+            packed = self.packed_names(kernel)
             self.assertIn("./anykernel.sh", packed)
             self.assertIn("./Image.gz-dtb", packed)
             self.assertIn("./dtbo.img", packed)
@@ -142,9 +171,6 @@ is_slot_device=1;
             self.assertIn("device.name2=aliothin", result)
             self.assertIn("bootdevice/by-name/boot", result)
             self.assertIn("do.modules=0", result)
-
-            zips = list(kernel.glob("alioth-test-rom-*-AnyKernel3.zip"))
-            self.assertEqual(len(zips), 1)
 
     def test_e404_kvsnr113_zip_gets_prefixed_copies_and_dtb(self):
         global VALUES
@@ -177,19 +203,9 @@ mv *-dtbo.img $home/dtbo.img
             (boot / "dtbo.img").write_text("dtbo\n")
             (boot / "dtb").write_text("dtb\n")
 
-            stubbin = workspace / "stubbin"
-            stubbin.mkdir()
-            stub = stubbin / "7za"
-            stub.write_text('#!/bin/sh\n'
-                            'find . ! -name tmp.zip -type f | sort '
-                            '> "$GITHUB_WORKSPACE/zip-contents.txt"\n'
-                            'touch tmp.zip\n')
-            stub.chmod(0o755)
+            self.run_script(ZIP_TOOL + script, workspace)
 
-            self.run_script(script, workspace,
-                            {"PATH": stubbin.as_posix() + os.pathsep + os.environ["PATH"]})
-
-            packed = set((workspace / "zip-contents.txt").read_text().splitlines())
+            packed = self.packed_names(kernel)
             self.assertIn("./Image.gz-dtb", packed)
             self.assertIn("./dtbo.img", packed)
             # Unlike NidhiKernel AK3, kvsnr113 gets dtb + prefixed copies.
@@ -200,9 +216,6 @@ mv *-dtbo.img $home/dtbo.img
             result = (ak3 / "anykernel.sh").read_text()
             self.assertIn("devicename=alioth", result)
             self.assertIn("[ -f *-Image ] && mv *-Image $home/Image", result)
-
-            zips = list(kernel.glob("alioth-test-rom-*-AnyKernel3.zip"))
-            self.assertEqual(len(zips), 1)
 
 
 if __name__ == "__main__":
