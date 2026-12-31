@@ -118,6 +118,10 @@ runs:
                 exit 1
               fi
             done
+            if grep -Eq '^CONFIG_KSU_SUSFS_(TRY_UMOUNT|SUS_MEMFD)=y$' out/.config; then
+              echo "::error::KernelSU-Next requires SUSFS TRY_UMOUNT and SUS_MEMFD to be disabled with the bundled patch."
+              exit 1
+            fi
           fi
 
           # KPM Detect

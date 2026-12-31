@@ -44,6 +44,12 @@ runs:
           echo "CONFIG_KSU_SUSFS_SUS_MAP=y" >> ./arch/${{ env.KERNEL_ARCH }}/configs/${{ env.DEFCONFIG_NAME }}
           echo "CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER=y" >> ./arch/${{ env.KERNEL_ARCH }}/configs/${{ env.DEFCONFIG_NAME }}
 
+          if [[ "$KERNELSU_AUTO_FORK" == "next" ]]; then
+            # The bundled SUSFS patch does not implement these sidex15 options.
+            ./scripts/config --file "arch/$KERNEL_ARCH/configs/$DEFCONFIG_NAME" \
+              -d KSU_SUSFS_TRY_UMOUNT -d KSU_SUSFS_SUS_MEMFD
+          fi
+
           if grep -q "THREAD_INFO_IN_TASK" "drivers/kernelsu/Kconfig"; then
             echo "CONFIG_THREAD_INFO_IN_TASK=y" >> ./arch/${{ env.KERNEL_ARCH }}/configs/${{ env.DEFCONFIG_NAME }}
 
