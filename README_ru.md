@@ -92,7 +92,7 @@
 | Build and Release Kernel (EN) | English | [build-release.yml](.github/workflows/build-release.yml) | Сборка LineageOS, E404, Rezadinosaurus или всех ядер + релиз |
 | Сборка и релиз ядра (RU) | Русский | [build-release-ru.yml](.github/workflows/build-release-ru.yml) | Сборка LineageOS, E404, Rezadinosaurus или всех ядер + релиз |
 
-- Еженедельная автосборка (`schedule`) настроена в [build-release.yml](.github/workflows/build-release.yml), чтобы не запускать дублирующие сборки.
+- Еженедельная автосборка (`schedule`) в [build-release.yml](.github/workflows/build-release.yml) собирает все три ядра с настройками по умолчанию и публикует релиз, если все сборки прошли успешно.
 
 ---
 

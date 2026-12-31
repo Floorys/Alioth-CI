@@ -229,6 +229,11 @@ on:
   schedule:
     - cron: '0 3 * * 3'
 
+env:
+  MULTI_MANAGER: "${{ format('{0}', github.event_name == 'schedule' || inputs.multi_manager == true) }}"
+  SUSFS_ENABLE: "${{ format('{0}', github.event_name == 'schedule' || inputs.susfs_enable == true) }}"
+  NOMOUNT_ENABLE: "${{ format('{0}', github.event_name == 'schedule' || inputs.nomount_enable == true) }}"
+
 jobs:
   build-poco-f3-lineageos:
     name: Xiaomi Poco F3 (LineageOS)
@@ -268,9 +273,7 @@ jobs:
 
       KERNELSU_AUTO_GET: "true"
       KERNELSU_AUTO_FORK: "${{ inputs.kernelsu_fork || 'bakasu' }}"
-      MULTI_MANAGER: "${{ format('{0}', inputs.multi_manager != false) }}"
 
-      SUSFS_ENABLE: "${{ format('{0}', inputs.susfs_enable != false) }}"
       SUSFS_FIXED: false
 
       # Preconfigured AnyKernel3 for alioth (devicecheck on, A/B boot/dtbo).
@@ -298,7 +301,6 @@ jobs:
 
       REKERNEL_ENABLE: "${{ format('{0}', inputs.rekernel_enable == true) }}"
       DROIDSPACES_ENABLE: "${{ format('{0}', inputs.droidspaces_enable == true) }}"
-      NOMOUNT_ENABLE: "${{ format('{0}', inputs.nomount_enable != false) }}"
       FGETPRIORITY_ENABLE: "${{ format('{0}', inputs.fgetpriority_enable == true) }}"
       VPNHIDE_ENABLE: "${{ format('{0}', inputs.vpnhide_enable == true) }}"
       RTL8812AU_ENABLE: "${{ format('{0}', inputs.rtl8812au_enable == true) }}"
@@ -459,9 +461,7 @@ jobs:
 
       KERNELSU_AUTO_GET: "true"
       KERNELSU_AUTO_FORK: "${{ inputs.kernelsu_fork || 'bakasu' }}"
-      MULTI_MANAGER: "${{ format('{0}', inputs.multi_manager != false) }}"
 
-      SUSFS_ENABLE: "${{ format('{0}', inputs.susfs_enable != false) }}"
       SUSFS_FIXED: false
 
       # E404 keeps its own custom AnyKernel3 (interactive ROM/DTB/battery installer).
@@ -489,7 +489,6 @@ jobs:
 
       REKERNEL_ENABLE: "${{ format('{0}', inputs.rekernel_enable == true) }}"
       DROIDSPACES_ENABLE: "${{ format('{0}', inputs.droidspaces_enable == true) }}"
-      NOMOUNT_ENABLE: "${{ format('{0}', inputs.nomount_enable != false) }}"
       FGETPRIORITY_ENABLE: "${{ format('{0}', inputs.fgetpriority_enable == true) }}"
       VPNHIDE_ENABLE: "${{ format('{0}', inputs.vpnhide_enable == true) }}"
       RTL8812AU_ENABLE: "${{ format('{0}', inputs.rtl8812au_enable == true) }}"
@@ -652,9 +651,7 @@ jobs:
 
       KERNELSU_AUTO_GET: "true"
       KERNELSU_AUTO_FORK: "${{ inputs.kernelsu_fork || 'bakasu' }}"
-      MULTI_MANAGER: "${{ format('{0}', inputs.multi_manager != false) }}"
 
-      SUSFS_ENABLE: "${{ format('{0}', inputs.susfs_enable != false) }}"
       SUSFS_FIXED: false
 
       # Preconfigured AnyKernel3 for alioth (devicecheck on, A/B boot/dtbo).
@@ -682,7 +679,6 @@ jobs:
 
       REKERNEL_ENABLE: "${{ format('{0}', inputs.rekernel_enable == true) }}"
       DROIDSPACES_ENABLE: "${{ format('{0}', inputs.droidspaces_enable == true) }}"
-      NOMOUNT_ENABLE: "${{ format('{0}', inputs.nomount_enable != false) }}"
       FGETPRIORITY_ENABLE: "${{ format('{0}', inputs.fgetpriority_enable == true) }}"
       VPNHIDE_ENABLE: "${{ format('{0}', inputs.vpnhide_enable == true) }}"
       RTL8812AU_ENABLE: "${{ format('{0}', inputs.rtl8812au_enable == true) }}"
@@ -735,7 +731,7 @@ jobs:
           fi
 
           if [[ "${{ env.SUSFS_ENABLE }}" == "true" ]]; then
-            echo "::warning::Butterfly (Rezadinosaurus) не поддерживает SUSFS — отключаем SUSFS для этой сборки (используется NoMount)."
+            echo "::warning::Butterfly (Rezadinosaurus) не поддерживает SUSFS. Отключаем SUSFS для этой сборки."
             echo "SUSFS_ENABLE=false" >> $GITHUB_ENV
           fi
 
@@ -816,7 +812,7 @@ jobs:
       always() &&
       !cancelled() &&
       !contains(needs.*.result, 'failure') &&
-      (inputs.release-kernel != false) &&
+      (github.event_name == 'schedule' || inputs.release-kernel == true) &&
       (needs.build-poco-f3-lineageos.result == 'success' || needs.build-poco-f3-e404.result == 'success' || needs.build-poco-f3-rezadinosaurus.result == 'success')
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -827,9 +823,6 @@ jobs:
       E404_BRANCH: "${{ inputs.e404_branch || 'main' }}"
       REZDINO_BRANCH: "${{ inputs.rezadinosaurus_branch || 'lineage-latte' }}"
       KSU_FORK: "${{ inputs.kernelsu_fork || 'bakasu' }}"
-      MULTI_MANAGER: "${{ format('{0}', inputs.multi_manager != false) }}"
-      SUSFS_ENABLE: "${{ format('{0}', inputs.susfs_enable != false) }}"
-      NOMOUNT_ENABLE: "${{ format('{0}', inputs.nomount_enable != false) }}"
       BBG_ENABLE: "${{ format('{0}', inputs.bbg_enable == true) }}"
       REKERNEL_ENABLE: "${{ format('{0}', inputs.rekernel_enable == true) }}"
       DROIDSPACES_ENABLE: "${{ format('{0}', inputs.droidspaces_enable == true) }}"
@@ -906,7 +899,7 @@ jobs:
                 echo "| Xiaomi Poco F3 (E404) | alioth | 4.19 | ${E404_BRANCH} | AnyKernel3 | ${KSU_FORK} | $(mark "${SUSFS_ENABLE}") | $(mark "${NOMOUNT_ENABLE}") | $(mark "${REKERNEL_ENABLE}") | $(mark "${BBG_ENABLE}") | $(mark "${DROIDSPACES_ENABLE}") | $(mark "${KPM_ENABLE}") | $(mark "${FGETPRIORITY_ENABLE}") | $(mark "${VPNHIDE_ENABLE}") | $(mark "${RTL8812AU_ENABLE}") |"
               fi
               if [[ "${KERNEL_TARGET}" == "rezadinosaurus" || "${KERNEL_TARGET}" == "all" ]]; then
-                echo "| Xiaomi Poco F3 (Butterfly) | alioth | 4.19 | ${REZDINO_BRANCH} | AnyKernel3 | ${KSU_FORK} | $(mark "${SUSFS_ENABLE}") | $(mark "${NOMOUNT_ENABLE}") | $(mark "${REKERNEL_ENABLE}") | $(mark "${BBG_ENABLE}") | $(mark "${DROIDSPACES_ENABLE}") | $(mark "${KPM_ENABLE}") | $(mark "${FGETPRIORITY_ENABLE}") | $(mark "${VPNHIDE_ENABLE}") | $(mark "${RTL8812AU_ENABLE}") |"
+                echo "| Xiaomi Poco F3 (Butterfly) | alioth | 4.19 | ${REZDINO_BRANCH} | AnyKernel3 | ${KSU_FORK} | ❌ | $(mark "${NOMOUNT_ENABLE}") | $(mark "${REKERNEL_ENABLE}") | $(mark "${BBG_ENABLE}") | $(mark "${DROIDSPACES_ENABLE}") | $(mark "${KPM_ENABLE}") | $(mark "${FGETPRIORITY_ENABLE}") | $(mark "${VPNHIDE_ENABLE}") | $(mark "${RTL8812AU_ENABLE}") |"
               fi
               echo ""
               echo "$KSU_INFO"
@@ -930,7 +923,7 @@ jobs:
                 echo "| Xiaomi Poco F3 (E404) | alioth | 4.19 | ${E404_BRANCH} | AnyKernel3 | ${KSU_FORK} | $(mark "${SUSFS_ENABLE}") | $(mark "${NOMOUNT_ENABLE}") | $(mark "${REKERNEL_ENABLE}") | $(mark "${BBG_ENABLE}") | $(mark "${DROIDSPACES_ENABLE}") | $(mark "${KPM_ENABLE}") | $(mark "${FGETPRIORITY_ENABLE}") | $(mark "${VPNHIDE_ENABLE}") | $(mark "${RTL8812AU_ENABLE}") |"
               fi
               if [[ "${KERNEL_TARGET}" == "rezadinosaurus" || "${KERNEL_TARGET}" == "all" ]]; then
-                echo "| Xiaomi Poco F3 (Butterfly) | alioth | 4.19 | ${REZDINO_BRANCH} | AnyKernel3 | ${KSU_FORK} | $(mark "${SUSFS_ENABLE}") | $(mark "${NOMOUNT_ENABLE}") | $(mark "${REKERNEL_ENABLE}") | $(mark "${BBG_ENABLE}") | $(mark "${DROIDSPACES_ENABLE}") | $(mark "${KPM_ENABLE}") | $(mark "${FGETPRIORITY_ENABLE}") | $(mark "${VPNHIDE_ENABLE}") | $(mark "${RTL8812AU_ENABLE}") |"
+                echo "| Xiaomi Poco F3 (Butterfly) | alioth | 4.19 | ${REZDINO_BRANCH} | AnyKernel3 | ${KSU_FORK} | ❌ | $(mark "${NOMOUNT_ENABLE}") | $(mark "${REKERNEL_ENABLE}") | $(mark "${BBG_ENABLE}") | $(mark "${DROIDSPACES_ENABLE}") | $(mark "${KPM_ENABLE}") | $(mark "${FGETPRIORITY_ENABLE}") | $(mark "${VPNHIDE_ENABLE}") | $(mark "${RTL8812AU_ENABLE}") |"
               fi
               echo ""
               echo "$KSU_INFO"
