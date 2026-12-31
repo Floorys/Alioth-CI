@@ -357,8 +357,40 @@ runs:
 
           fi
 
+      - name: Resolve Clang Cache Key
+        if: env.CACHE_CLANG == 'true' && env.CLANG_SOURCE != ''
+        id: clang-cache-key
+        shell: bash
+        run: |
+          REVISION="release"
+          case "$CLANG_SOURCE" in
+            *.git)
+              if ! REMOTE_REF=$(git ls-remote --exit-code "$CLANG_SOURCE" "refs/heads/$CLANG_BRANCH"); then
+                echo "::warning::Could not resolve Clang branch $CLANG_BRANCH. The build will try an uncached clone."
+                exit 0
+              fi
+              REVISION=${REMOTE_REF%%$'\t'*}
+              echo "revision=$REVISION" >> "$GITHUB_OUTPUT"
+              ;;
+            *.tar.xz) ;;
+            *) exit 0 ;;
+          esac
+          SOURCE_HASH=$(printf '%s' "$CLANG_SOURCE" | sha256sum | cut -d ' ' -f 1)
+          echo "key=clang-v1-$RUNNER_OS-$RUNNER_ARCH-$SOURCE_HASH-$REVISION" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Clang Toolchain
+        if: steps.clang-cache-key.outputs.key != ''
+        id: cache-clang
+        uses: actions/cache@v5
+        with:
+          path: clang-custom
+          key: ${{ steps.clang-cache-key.outputs.key }}
+
       - name: Set Compile Environment
         shell: bash
+        env:
+          CLANG_CACHE_HIT: ${{ steps.cache-clang.outputs.cache-hit }}
+          CLANG_REVISION: ${{ steps.clang-cache-key.outputs.revision }}
         run: |
           cd $GITHUB_WORKSPACE
 
@@ -446,14 +478,28 @@ runs:
           fi
 
           # Set Clang
-          if [[ -z "${{ env.CLANG_SOURCE }}" ]]; then
-            echo "[-] GCC is not configured, Skipped."
+          if [[ -z "$CLANG_SOURCE" ]]; then
+            echo "[-] Clang is not configured, skipped."
+
+          elif [[ "$CLANG_CACHE_HIT" == "true" && -x clang-custom/bin/clang ]]; then
+            echo "[+] Restored Clang from cache."
 
           else
             echo "::group::[+] Getting Clang..."
 
-            if [[ "${{ env.CLANG_SOURCE }}" == *".git" ]]; then
-                git clone "${{ env.CLANG_SOURCE }}" -b "${{ env.CLANG_BRANCH }}" clang-custom --depth=1
+            if [[ "$CLANG_CACHE_HIT" == "true" ]]; then
+              echo "::warning::Cached Clang binary is missing. Downloading Clang again."
+              rm -rf -- clang-custom
+            fi
+
+            if [[ -n "$CLANG_REVISION" ]]; then
+                git init -q clang-custom
+                git -C clang-custom fetch --depth=1 "$CLANG_SOURCE" "$CLANG_REVISION"
+                git -C clang-custom checkout -q --detach FETCH_HEAD
+                rm -rf -- clang-custom/.git
+
+            elif [[ "$CLANG_SOURCE" == *".git" ]]; then
+                git clone "$CLANG_SOURCE" -b "$CLANG_BRANCH" clang-custom --depth=1
 
             elif [[ "${{ env.CLANG_SOURCE }}" == *'.tar.gz' ]]; then
                 ${{ env.CURLX }} "${{ env.CLANG_SOURCE }}" clang.tar.gz
@@ -492,5 +538,9 @@ runs:
             fi
 
             echo "::endgroup::"
+          fi
 
+          if [[ "$CACHE_CLANG" == "true" && -n "$CLANG_SOURCE" && ! -x clang-custom/bin/clang ]]; then
+            echo "::error::Clang binary is missing from clang-custom/bin."
+            exit 1
           fi
